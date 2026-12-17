@@ -1,0 +1,914 @@
+\documentclass[11pt]{article}
+% Omit the local timestamp and path-dependent ID.
+\ifdefined\pdftrailerid\pdftrailerid{}\fi
+\ifdefined\pdfinfoomitdate\pdfinfoomitdate=1\fi
+\usepackage[margin=1in,letterpaper]{geometry}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor}
+\definecolor{ink}{RGB}{19,67,103}
+\usepackage[colorlinks=true,urlcolor=ink,citecolor=ink,linkcolor=ink,
+  pdftitle={Multiplication and embeddings into division rings},pdfauthor={Ali Uyar}]{hyperref}
+\usepackage{bookmark}
+\newcommand{\doilink}[1]{\href{https://doi.org/#1}{doi:\nolinkurl{#1}}}
+\ExplSyntaxOn
+\NewDocumentCommand{\doi}{m}{
+  \tl_if_in:nnTF {#1}{@@}{doi:\nolinkurl{#1}}{\doilink{#1}}
+}
+\ExplSyntaxOff
+\emergencystretch=2em
+\raggedbottom
+\clubpenalty=8000
+\widowpenalty=8000
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\title{\textbf{Multiplication and embeddings\\into division rings}\\[4pt]
+\large An answer to Mal'cev's Problem 1.104 in the Dniester Notebook}
+\author{Ali Uyar\\
+\small Independent Researcher, Austria\\
+\small \href{https://orcid.org/0009-0005-7490-8446}{ORCID 0009-0005-7490-8446}
+\quad $\cdot$ \quad \href{https://aliuyar.dev/math/malcev-multiplication-division-rings/}{aliuyar.dev}}
+\date{17 December 2026}
+
+\newcommand{\F}{\mathbb F_2}
+\newcommand{\N}{\mathbb N}
+\newcommand{\ang}[1]{\langle #1\rangle}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\spn}{\operatorname{span}}
+\newcommand{\dg}{\deg}
+\newcommand{\src}{https://github.com/aliuyar1234/dniester-1-104-malcev-multiplication-lean4}
+\newcommand{\lts}{https://github.com/lefttosolve2/open-math-agents/pull/224109}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We construct two finitely generated domains with isomorphic multiplicative
+semigroups. One is the free associative algebra $\F\ang{X,Y}$ and embeds
+in a division ring. The other admits no such embedding. This answers a
+question of A.~I.~Mal'cev. The isomorphism can be chosen to commute with
+$x\mapsto x+1$. The key is a comparison theorem for matrices over filtered
+domains. A simultaneous refinement of rows and columns reduces equality
+of two bordered matrix expressions to equations over the binary field.
+A local orthogonality condition preserves the required two-term division
+property while forcing a diagonal matrix of order four to factor through
+three columns.
+\end{abstract}
+
+\noindent\small\textbf{MSC 2020.} 16U10, 16K40, 16S10, 16W70. \quad
+\textbf{Keywords.} Free algebras, multiplicative semigroups.\par
+\noindent\textbf{Preprint and Lean sources.} \doi{10.5281/zenodo.25311745}
+\quad $\cdot$ \quad \href{\src}{Lean sources and verification}.\par
+\medskip\noindent\textbf{Status.} Lean 4 checks the main theorems end to end using only the standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. Independent human peer review is pending.\par\normalsize
+
+\section{Mal'cev's question}
+
+Problem 1.104 of the \emph{Dniester Notebook} is due to A.~I.~Mal'cev,
+as reported by L.~A.~Bokut' \cite[p.~12]{DN}. In the translation of
+M.~R.~Bremner and M.~V.~Kochetov \cite[Problem~1.104]{BK} it reads
+\begin{quote}
+Do there exist two associative rings with isomorphic multiplicative
+semigroups one of which is embeddable in a division ring and the other is not?
+\end{quote}
+The answer is yes. Throughout, rings are associative with identity and
+a domain may be noncommutative. The multiplicative semigroup includes
+zero. We write $k=\F$.
+
+\begin{theorem}\label{main}
+Let $R=k\ang{X,Y}$ be the free associative algebra on two generators.
+There exist a finitely generated $k$-algebra $S$ and a bijection
+$f\colon R\to S$ with
+\[
+ f(ab)=f(a)f(b),\qquad f(a+1)=f(a)+1\qquad(a,b\in R).
+\]
+Both rings are countably infinite domains. There is a ring embedding of
+$R$ in a division ring. There is no ring embedding of $S$ in any domain
+satisfying the left strong rank condition, even if preservation of the
+identity is dropped.
+\end{theorem}
+
+Here the rank condition says that an injective homomorphism of free left modules
+of finite ranks $m$ and $n$, in that order, implies $m\le n$.
+Every division ring satisfies it. The map $f$ cannot be additive, since
+then its inverse would transport the embedding of $R$ to $S$.
+
+\paragraph{The distinction between two embedding questions.}
+The nonzero elements of a domain that embeds in a division ring embed
+multiplicatively in a group. The converse fails by the work of
+Klein, Bowtell and Bokut' \cite{Kl,Bw,Bo,Bs}. An embedding into a
+group gives no addition on a second copy of the semigroup with zero.
+Even when the group sits in a division ring, the image with zero
+adjoined need not be closed under addition.
+Problem 1.103, adjacent to the question above, asks for a criterion
+for a given ring. Cohn's theory of matrix ideals \cite{Co} answers
+that question. Those ideals involve matrices and their additive
+relations, which the multiplicative semigroup alone does not supply.
+
+\paragraph{The argument.}
+We need a bijection respecting all products in the two rings.
+Unique factorization up to similarity would still leave
+relations such as $(1+ab)a=a(1+ba)$ to control. We represent elements
+by bordered matrices. Equality of two values becomes a linear matrix
+equation with coefficients on both sides. We prove that, after a
+normalization, all its unknown entries can be taken in $k$. This lets
+us change the diagonal labels of every presentation at once.
+
+The hypothesis needed for this argument compares the leading terms of
+just two products. We construct $S$ so that at a cut between two words
+a bilinear form of rank at most two vanishing on orthogonal pairs
+in $k^3$ vanishes identically. The dot product has rank three and
+vanishes on all these pairs. Four pairs of indexed families of vectors give
+the rank obstruction.
+
+\section{From leading terms to multiplication}\label{sec:setup}
+
+Consider a nonzero $k$-algebra $E$ with a degree in
+$\N\cup\{-\infty\}$. Only zero has degree $-\infty$, the elements of
+degree at most zero are precisely $k$, and
+\[
+ \dg(a+b)\le\max(\dg a,\dg b),\qquad \dg(ab)=\dg a+\dg b.
+\]
+In particular $E$ is a domain. Write $a\sim b$ if
+$\dg(a+b)<\dg a$. Thus $a,b$ are nonzero with equal leading forms.
+One can multiply such comparisons and cancel common nonzero factors
+on either side. Our one extra hypothesis is the following two-term
+condition, related to the weak algorithm of Cohn \cite{Co,Co2}.
+\begin{equation}\label{slide}
+ pa\sim bq,\quad \dg b\le\dg p
+ \quad\Longrightarrow\quad
+ p\sim bz,\quad q\sim za\quad\text{for some }z\in E.
+\end{equation}
+It holds in the opposite ring as well, by interchanging the products
+and reversing their order. At equal cuts, meaning $\dg b=\dg p$,
+it gives $p\sim b$ and $q\sim a$, since $k^\times=\{1\}$.
+
+\begin{lemma}[Simultaneous division]\label{joint}
+For $a,b\ne0$, if $\dg(pa+bq)<\dg b+\dg a$, then some $z$ satisfies
+\[
+ \dg(p+bz)<\dg b,\qquad \dg(q+za)<\dg a .
+\]
+\end{lemma}
+\begin{proof}
+Choose $z$ minimizing $\dg(p+bz)$. Replacing $(p,q)$ by
+$(p+bz,q+za)$ keeps $pa+bq$ fixed. If the first new degree were
+at least $\dg b$, the two new products would agree at the top.
+Equation~\eqref{slide} would lower the minimum. The second inequality
+now follows from the hypothesis and the first.
+\end{proof}
+
+A \emph{trace} starts at $p_0=1$ and uses steps
+\begin{equation}\label{trace}
+ p_{i+1}=p_i x_i+z_i,\qquad
+ \dg x_i>0,\qquad z_i\in\spn_k\{p_0,\ldots,p_i\}.
+\end{equation}
+We also allow a trace entirely in $E^\op$. Call $x$ of positive degree
+a \emph{letter} if neither kind of trace, using only labels $x_i$ of
+degree strictly below $\dg x$, ends at $x$ modulo $k$.
+The letters occur in pairs $\{x,x+1\}$. Every element of degree one
+is a letter. Choose one representative from each pair, making a set
+$\mathcal L_E$.
+
+\begin{theorem}[Extension]\label{extend}
+Let $E$ and $F$ be nonzero $k$-algebras satisfying the degree hypotheses and~\eqref{slide}.
+Every bijection $\mathcal L_E\to\mathcal L_F$ extends to a
+multiplicative bijection $E\to F$ commuting with addition of one.
+\end{theorem}
+
+We prove the theorem by showing that agreement of values of two matrix
+expressions can be detected using matrices with entries in $k$.
+We call such matrices \emph{binary}.
+
+\begin{proposition}[Comparison]\label{compare}
+Let
+\[
+ X=\diag(x_i)_{i\in I}+U,\qquad
+ Y=\diag(y_j)_{j\in J}+V
+\]
+have letter labels, finite index sets and binary $U,V$.
+Suppose there are $I$-by-$J$ matrices $A,B$ over $E$ such that
+\begin{equation}\label{compareeq}
+ XA+BY=0,\qquad vA=v',\qquad Bu'=u
+\end{equation}
+for given binary rows $v,v'$ and binary columns $u,u'$.
+Then there are binary $A,B$ satisfying all three equations.
+\end{proposition}
+
+The next two sections prove Proposition~\ref{compare}.
+Section~\ref{sec:extension} uses it to prove Theorem~\ref{extend}.
+
+\section{Normalizing the comparison}\label{sec:norm}
+
+Write $m_i=\dg x_i$ and $n_j=\dg y_j$. Call a pair $A,B$
+\emph{reduced} if
+\begin{equation}\label{reduced}
+ \dg A_{ij}<n_j,\qquad \dg B_{ij}<m_i\qquad(i\in I,\ j\in J).
+\end{equation}
+The first equation of~\eqref{compareeq} is invariant under
+\[
+ (A,B)\longmapsto(A+CY,B+XC)
+\]
+for any $I$-by-$J$ matrix $C$, since the characteristic is two.
+Suppose $\dg A_{ij}\le n_j+h$ and $\dg B_{ij}\le m_i+h$ for all
+$i,j$, with $h\ge0$. In a cell where either bound is attained,
+\[
+ \dg(x_i A_{ij}+B_{ij}y_j)
+   =\dg(UA+BV)_{ij}\le\max(m_i,n_j)+h<m_i+n_j+h .
+\]
+Both bounds are therefore attained. By~\eqref{slide} there is an entry
+$C_{ij}$ of degree $h$ with $B_{ij}\sim x_i C_{ij}$ and
+$A_{ij}\sim C_{ij}y_j$. Set the remaining entries of $C$ to zero.
+As $CV$ and $UC$ have degrees at most $h$ entrywise, the adjustment
+lowers both bounds by one throughout. Iteration yields a reduced
+pair $\widetilde A=A+CY,\ \widetilde B=B+XC$ with $C$ now the sum
+of all corrections.
+
+The border equations survive the total adjustment. Indeed, if a row
+$w$ satisfies $\dg(wY)_j<n_j$ for every $j$, then $w=0$. Otherwise,
+at a position of largest degree in $w$ the diagonal term dominates
+$(wV)_j$. Apply this to $w=vC$, since
+$(vC)Y=v\widetilde A+v'$. The column argument gives $Cu'=0$.
+It remains to show that a reduced pair is already binary.
+
+\section{Simultaneous refinement}\label{sec:refine}
+
+\begin{lemma}\label{rigid}
+If $X,Y$ are as in Proposition~\ref{compare}, a reduced solution of
+$XA+BY=0$ has all entries of $A,B$ in $k$.
+\end{lemma}
+
+\begin{proof}
+We give the descent in detail. Its purpose is to turn a nonscalar
+entry into an expression for one of the original letters using
+strictly smaller labels.
+
+\subsection*{The invariant}
+For the duration of the descent let the $x_i,y_j$ be arbitrary elements
+of positive degree. Retain~\eqref{reduced} and require
+\begin{equation}\label{invariant}
+ \begin{gathered}
+ X=\diag(x_i)+U,\quad Y=\diag(y_j)+V,\quad XA+BY=T,\qquad T\text{ binary},\\
+ U_{il}\in L_i=k+\spn_k\{B_{ij}:j\in J\},\qquad
+ V_{lj}\in K_j=k+\spn_k\{A_{ij}:i\in I\}.
+ \end{gathered}
+\end{equation}
+The system is symmetric under transposition over the opposite ring,
+exchanging $X,Y$ and $B,A$. We explain the row constructions, always
+using this precise symmetry for columns.
+
+A row now allows the following generalized step. From a current value
+$p$ and a space of available corrections $L$, initially $1$ and $0$,
+pass to
+\begin{equation}\label{gstep}
+ (p x_i+z,\ L+pL_i),\qquad z\in L+pL_i.
+\end{equation}
+If $B$ is binary these are just the steps of~\eqref{trace}. Columns
+allow the corresponding steps in $E^\op$.
+
+\subsection*{Which labels to split}
+If $A$ or $B$ has a nonscalar entry, choose $\delta$ to be the least
+of the differences
+\[
+ m_i-\dg B_{ij}\quad(\dg B_{ij}>0),\qquad
+ n_j-\dg A_{ij}\quad(\dg A_{ij}>0).
+\]
+Thus $\delta\ge1$. Put $e_i=\max(0,m_i-\delta)$ and
+$f_j=\max(0,n_j-\delta)$. Row $i$ of $B,U$ has degree at most $e_i$,
+and column $j$ of $A,V$ at most $f_j$. Call an entry of $B$
+\emph{tight} if its degree is $e_i>0$, and one of $A$ tight if
+its degree is $f_j>0$. Let $M\subset I$ be the rows containing a
+tight entry of $B$, and $N\subset J$ the columns containing one of
+$A$. At least one of $M,N$ is nonempty. Let
+$t\in k^{M\times J}$ and $s\in k^{I\times N}$ be the respective
+indicator matrices of tight entries.
+
+At a tight entry of $B$ we have
+\[
+ \dg(x_i A_{ij}+B_{ij}y_j)\le e_i+f_j<e_i+n_j
+\]
+by~\eqref{invariant}. Hence
+\begin{equation}\label{tie}
+ x_i A_{ij}\sim B_{ij}y_j,\qquad
+ \dg A_{ij}=n_j-\delta,\qquad n_j\ge\delta .
+\end{equation}
+In particular $A_{ij}=1$ if $n_j=\delta$, and $A_{ij}$ is tight
+otherwise. By symmetry, $t_{ij}=s_{ij}$ on $M\times N$.
+By~\eqref{slide} each tight $B_{ij}$ is a left factor of the leading
+form of $x_i$, always at the same cut. The equal-cut case of
+\eqref{slide} shows that all these entries in row $i$ agree at the
+top. The dual assertion holds for each selected column.
+
+\subsection*{Choosing exact pivots}
+For each $i\in M$ choose a tight entry $b_i=B_{ij}$ and put $c=A_{ij}$
+at that position. We claim that
+\begin{equation}\label{pivot}
+ x_i=b_i h_i+r_i,\qquad \dg h_i=\delta,\qquad \dg r_i<e_i .
+\end{equation}
+Indeed, $c$ has degree $f_j$. Modulo lower degree, the entries in
+row $i$ of $B,U$ are either $b_i$ or zero in degree $e_i$. Those in
+column $j$ of $A,V$ are either $c$ or zero in degree $f_j$. This
+includes $f_j=0$, when $c=1$. Since $e_i+f_j>0$, the error
+$x_ic+b_i y_j=T_{ij}+(UA+BV)_{ij}$ therefore satisfies
+\[
+ \dg\bigl(x_i c+b_i(y_j+\lambda c)\bigr)<e_i+f_j
+ \quad\text{for some }\lambda\in k .
+\]
+Lemma~\ref{joint} gives~\eqref{pivot}. The degree of $h_i$
+follows from $\dg x_i=e_i+\delta$.
+
+Similarly choose a tight $a_j$ in each $j\in N$ and write
+\[
+ y_j=g_j a_j+q_j,\qquad \dg g_j=\delta,\qquad \dg q_j<f_j .
+\]
+At \emph{every} tight $B_{ij}$, cancellation in~\eqref{tie} gives
+$h_i A_{ij}\sim y_j$, since $B_{ij}\sim b_i$. In particular
+\begin{equation}\label{align}
+ h_i\sim g_j\quad(j\in N),\qquad
+ h_i\sim y_j\quad(j\notin N)
+ \quad\text{whenever }t_{ij}=1.
+\end{equation}
+For the first comparison use $A_{ij}\sim a_j$ and cancel on the right.
+
+\subsection*{Enlarging the matrices}
+Use the same letters $b,a$ for the sparse matrices of sizes
+$I\times M$ and $N\times J$ with entries $b_i,a_j$ in their natural
+diagonal positions. Set
+\[
+ B_0=B+bt,\qquad A_0=A+sa .
+\]
+Row $i\in M$ of $B_0$ has degree strictly below $e_i$ and is zero at
+its chosen pivot. Column $j\in N$ of $A_0$ has the dual properties.
+Write $L_i^0,K_j^0$ for the spaces in~\eqref{invariant} formed from
+$B_0,A_0$. Thus $L_i\subseteq L_i^0+b_i k$ for $i\in M$.
+
+Let $H$ be the $M\times I$ matrix with $h_i$ in its diagonal positions
+and zeros elsewhere, plus a binary matrix. Choose this matrix by
+writing each $U_{il}$ in $L_i^0+b_i k$ and taking the coefficient
+of $b_i$. Define $G$ of size $J\times N$ dually, using $g_j$ and $V$.
+Then
+\[
+ X_0=X+bH,\qquad Y_0=Y+Ga.
+\]
+Row $i\in M$ of $X_0$ has entries in $L_i^0$, with $r_i$ added at
+position $i$. All have degree below $e_i$. The dual statement holds
+for $Y_0$. By~\eqref{align} all entries of $tG+Hs$ have degree below
+$\delta$.
+
+Take matrices $Z,W$ of size $M\times N$ with
+\begin{equation}\label{balance}
+ Z+W=tG+Hs,\qquad \dg Z_{ij},\dg W_{ij}<\delta .
+\end{equation}
+For the moment we can take $Z=0$. Form
+\begin{equation}\label{lift}
+ \begin{gathered}
+ X'=\begin{pmatrix}X_0&b\\ H&1\end{pmatrix},
+ \quad Y'=\begin{pmatrix}Y_0&G\\ a&1\end{pmatrix},
+ \quad A'=\begin{pmatrix}A_0&s\\ D&W\end{pmatrix},
+ \quad B'=\begin{pmatrix}B_0&C\\ t&Z\end{pmatrix},\\[3pt]
+ D=HA_0+tY_0+Za,\qquad C=B_0G+X_0s+bW .
+ \end{gathered}
+\end{equation}
+Block multiplication gives
+\[
+ X'A'+B'Y'=\begin{pmatrix}T&0\\0&0\end{pmatrix}.
+\]
+Indeed the off-diagonal blocks vanish by the definitions of $C,D$,
+and the lower right block by~\eqref{balance}. The upper left is
+$XA_0+B_0Y+btY_0+X_0sa+b(Z+W)a=XA+BY$.
+
+Each selected $x_i$ is replaced by $b_i,h_i$. In $X'$ interchange
+column $i$ with the corresponding new column and perform the same
+interchange of rows in $A'$. This puts $b_i,h_i$ on the diagonal
+of $X'$ up to the indicated corrections. Likewise interchange rows
+of $Y'$ and columns of $B'$ to give labels $a_j,g_j$ on the column
+side. We keep the block coordinates of~\eqref{lift} in the calculations.
+
+\subsection*{Meeting the new degree bounds}
+The rows of $B'$ are still indexed by $I\sqcup M$ and the columns of
+$A'$ by $J\sqcup N$. Thus only $C,D$ require work. For $i\in M$,
+$j\notin N$, the only terms of $D_{ij}$ that could have degree at
+least $n_j$ are
+\[
+ h_i A_{ij}+t_{ij}y_j .
+\]
+Indeed, column $j$ of $A_0,Y_0$ is unchanged and column $j$ of $a$
+is zero. If $n_j>\delta$, then $\dg A_{ij}<n_j-\delta$ and
+$t_{ij}=0$. If $n_j=\delta$, then $A_{ij}=t_{ij}$ by comparing
+degree $m_i$ in~\eqref{invariant}, and~\eqref{align} applies.
+If $n_j<\delta$, both coefficients vanish by the same comparison.
+Hence $\dg D_{ij}<n_j$. Dually $\dg C_{ij}<m_i$ for $i\notin M$,
+$j\in N$.
+
+On $M\times N$ we first have
+$\dg C_{ij}<e_i+\delta$ and $\dg D_{ij}<f_j+\delta$ directly
+from~\eqref{lift}. In the upper left block,
+\[
+ \dg(C_{ij}a_j+b_iD_{ij})
+ =\dg(T+X_0 A_0+B_0Y_0)_{ij}<e_i+f_j.
+\]
+Lemma~\ref{joint} supplies a $w$ which reduces
+$C_{ij}+b_i w$ below $e_i$ and $D_{ij}+w a_j$ below $f_j$.
+Necessarily $\dg w<\delta$ by the initial bound on $C_{ij}$.
+Add $w$ to both $Z_{ij}$ and $W_{ij}$. This preserves~\eqref{balance}
+and changes exactly those entries of $C,D$. Make these choices in
+all the indicated cells. The enlarged solution is now reduced.
+
+\subsection*{Recovering the remainders}
+It remains to check the span condition of~\eqref{invariant}.
+New rows of $X'$ have only scalar corrections to $h_i$.
+In an unselected old row the old span is still available. In a
+selected old row $i$ the enlarged span contains $L_i^0$, so the
+only missing assertion is
+\[
+ r_i\in\spn_k\{1,\text{entries of row }i\text{ of }B'\}.
+\]
+Consider the column $j$ chosen for $b_i$. Here $(B_0)_{ij}=0$ exactly.
+
+If $j\in N$, then $s_{ij}=1$. In
+$C_{ij}=(B_0G+X_0s)_{ij}+b_i W_{ij}$ the first term lies in
+$r_i+L_i^0$. In fact the only potential nonscalar multiplier
+$g_j$ in the relevant column of $G$ is multiplied by zero.
+Both $C_{ij}$ and all of $r_i+L_i^0$ have degree below $e_i$,
+so $b_i W_{ij}=0$ and the assertion follows.
+
+If $j\notin N$, then $n_j=\delta$, $A_{ij}=1$ and column $j$
+of each of $A,V$ is binary. Write
+\[
+ T=X_0A+B_0Y+b(HA+tY).
+\]
+In position $(i,j)$ the first term belongs to $r_i+L_i^0$.
+The second belongs to $L_i^0$ because $(B_0)_{ij}=0$. Again, the
+last term is a multiple of $b_i$ of degree below $e_i$, hence zero.
+This gives $r_i\in L_i^0$. The column argument is identical over
+$E^\op$, proving the invariant.
+
+\subsection*{Termination and simulation}
+At each refinement the nonnegative integer
+\[
+ \sum_{i\in I}(m_i-1)+\sum_{j\in J}(n_j-1)
+\]
+drops by $|M|+|N|$, so eventually $A,B$ are binary. During this
+process each step~\eqref{gstep} can still be performed, with at
+least the same space of corrections available afterwards.
+For an unselected row this follows from inclusion of spans. In a
+selected row let $L'_i$ be the enlarged span for label $b_i$.
+First take the step to $pb_i$ with zero correction, then use $h_i$.
+The available space contains
+\[
+ L+pL'_i+pb_i k\ \supseteq\ L+pL_i .
+\]
+It also contains $pr_i$. Thus the second step with correction
+$z+pr_i$ ends at $px_i+z$ as required. The same simulation works
+for columns in the opposite ring.
+
+If any refinement was needed, choose a label split at the very
+first refinement. The one step from $1$ to this label is replaced by
+two steps with strictly smaller positive degrees. Further refinements
+never increase these degrees. At termination we have an ordinary
+trace of one of the two orientations expressing the original label
+in smaller degrees. This contradicts its being a letter.
+\end{proof}
+
+Together with the normalization in Section~\ref{sec:norm}, the lemma
+proves Proposition~\ref{compare}.
+
+\section{Transporting the multiplication}\label{sec:extension}
+
+\begin{proof}[Proof of Theorem~\ref{extend}]
+Let $\mathcal A\subset E\times F$ be the graph of the prescribed
+bijection of representatives. Work in $T=E\times F$, using the
+\emph{diagonal} copy of $k$. We say that $r\in T$ is represented if
+there are a finite square matrix $X=\diag(x_i)+U$, with
+$x_i\in\mathcal A$ and binary $U$, and a binary column $u$ and binary row
+$v$ such that
+\begin{equation}\label{border}
+ \begin{pmatrix}X&u\\v&0\end{pmatrix}^{-1}
+   =\begin{pmatrix}D&Q\\ P&r\end{pmatrix}.
+\end{equation}
+This denotes a two-sided inverse over $T$. In particular
+\begin{equation}\label{eqborder}
+ PX=rv,\qquad Pu=1,\qquad XQ=ur,\qquad vQ=1 .
+\end{equation}
+Each pair in $\mathcal A$ is represented by the one-entry $X$
+with $u=v=1$ and $D=0,\ P=Q=1$. Replacing $X$ by $X+u\lambda v$
+adds $\lambda\in k$ to $r$ and leaves $D,P,Q$ unchanged, by
+multiplication of the blocks in~\eqref{border}.
+
+\paragraph{Composition.}
+For two representations use primed data for the second, writing
+$Y$ for its square matrix and $s$ for its value. For any binary
+matrix $C$ of the appropriate size, take
+\[
+ X_*=\begin{pmatrix}X&C\\u'v&Y\end{pmatrix},\qquad
+ u_*=\binom{u}{0},\qquad v_*=(0,v').
+\]
+The represented value is
+\begin{equation}\label{splice}
+ r_*=rs+PCQ'.
+\end{equation}
+For instance, two one-entry representations with labels $x,y$
+and $C=(\lambda)$ give the value $xy+\lambda$. In general the
+remaining blocks of the inverse are
+\[
+ D_*=\begin{pmatrix}D&QP'+DCD'\\0&D'\end{pmatrix},\quad
+ P_*=(P,\ rP'+PCD'),\quad Q_*=\binom{Qs+DCQ'}{Q'}.
+\]
+Multiplying on either side verifies~\eqref{border}, using
+$XD=1+uP$, $DX=1+Qv$, $Du=vD=0$, the primed identities and
+\eqref{eqborder}. In particular $C=0$ gives closure under products.
+Adjoin the two diagonal scalars to the set of represented values.
+The resulting relation is closed under multiplication and addition
+of one.
+
+\paragraph{Surjectivity of the projections.}
+Fix either projection. We show by induction on degree that every
+nonscalar in that coordinate has a representation. This holds for
+letters by the choice of representatives and the scalar shift.
+Otherwise there is an ordinary trace in smaller positive degrees,
+up to a final scalar shift. Each label of the trace already has a
+representation in this coordinate.
+
+For a trace multiplying on the right, maintain a representation of
+the current prefix $p$ in this coordinate such that all earlier
+prefixes lie in the projected $k$-span of the entries of $P$.
+At the first step shift the label by a scalar and use $Pu=1$.
+At a later step absorb the scalar multiple of $p$ into the next
+label by a shift. The remaining correction is the projection of
+$Pc$ for a binary column $c$. Use~\eqref{splice} with $C=cv'$.
+Then $PCQ'=Pc$ and $P_*=(P,rP')$ since $v'D'=0$.
+The new span still contains the old one and now contains $p$ by
+$P'u'=1$. For a trace multiplying on the left, keep the span of
+$Q$ instead. Place the next label first and the current prefix
+second, and use $C=uc$ for a binary row $c$. The correction is
+$cQ'$ and $Q_*=\binom{Qs}{Q'}$, since $Du=0$. This proves the
+induction for either orientation.
+
+\paragraph{Injectivity of the projections.}
+No represented value projects to a scalar. If it did, $PX=rv$
+in that coordinate would give $P=0$ by the largest-degree row
+argument of Section~\ref{sec:norm}, contrary to $Pu=1$.
+Suppose two represented values have equal projections. In that
+coordinate the choices
+\[
+ A=Qv',\qquad B=uP'
+\]
+satisfy~\eqref{compareeq} by~\eqref{eqborder}. Proposition~\ref{compare}
+gives binary $A,B$ satisfying the same equations. These equations now
+hold in both coordinates. Indeed, the border equations are over $k$,
+and each entry of $XA+BY=0$ reads
+\[
+ x_i A_{ij}+B_{ij}y_j+\lambda_{ij}=0,\qquad \lambda_{ij}\in k .
+\]
+A lone letter cannot be scalar. If both coefficients are one, the
+two representatives agree modulo $k$, hence are equal, and
+$\lambda_{ij}=0$. Equality of representatives in one coordinate
+implies equality of the pairs in $\mathcal A$.
+
+Finally multiply $XA+BY=0$ on the left by $P$ and on the right by
+$Q'$. The border equations and~\eqref{eqborder} give $r+s=0$
+in $T$. Both projections are therefore bijective. The relation is
+the graph of the desired map.
+\end{proof}
+
+\section{Two word algebras}\label{sec:words}
+
+We now construct the two rings. It will suffice to work with finite
+alphabets. In both cases use two ordinary symbols $X,Y$. In the
+second case also include the symbols
+\[
+ U_i(v),\quad W_i(v)\qquad (1\le i\le4,\ v\in V=k^3).
+\]
+A word is \emph{legal} if, at every adjacent pair $U_i(v)W_j(w)$
+with $i\ne j$, one has $v\cdot w=0$. There is no condition when
+$i=j$. Any contiguous part of a legal word is legal.
+
+For finitely supported functions on legal words with values in $k$ use
+pointwise addition and the product
+\[
+ (ab)(\omega)=\sum_{\omega=\alpha\beta}a(\alpha)b(\beta)
+ \qquad(\omega\text{ legal}).
+\]
+The unit is the indicator of the empty word. Both associations of a
+triple product sum over the same three-part cuts.
+Generate a unital algebra by functions supported in length one,
+arbitrary on $X,Y$ and linear on each family $U_i(v)$ or $W_i(v)$
+as a function of $v$. This gives $R$ in the first case and defines
+$S$ in the second. Indeed in the first case products of the two
+indicators are the distinct word indicators. In either case only
+finitely many generators are needed. We also write $X,Y$ for the
+ordinary indicators.
+
+Each element is linear in any one vector argument with the remaining
+symbols fixed, on the subspace where the word is legal. To see this,
+a product of $l$ generators on a legal word of length $l$ is the
+product of their separate evaluations and is zero in other lengths.
+Thus one can check the assertion before taking linear combinations.
+Write $\dg p$ for the largest length on which $p$ is nonzero and
+$\dg 0=-\infty$.
+
+\subsection*{The obstruction in the second ring}
+
+Let $A$ be the $4\times3$ matrix whose entry $A_{ir}$ reads
+coordinate $v_r$ at $U_i(v)$ and vanishes elsewhere. Let $B$ be the
+$3\times4$ matrix whose entry $B_{rj}$ reads $w_r$ at $W_j(w)$ and
+vanishes elsewhere. The only possible nonzero evaluations of
+$(AB)_{ij}$ are
+\[
+ (AB)_{ij}\bigl(U_i(v)W_j(w)\bigr)=v\cdot w
+\]
+on legal words. Thus $AB$ is diagonal. Each diagonal entry is nonzero
+by taking $v=w=(1,0,0)$.
+
+If $S$ embedded in a domain $L$, the images of these matrices would
+still have product diagonal with nonzero diagonal entries. Right
+multiplication of rows by the product would be injective. Right
+multiplication by the image of $A$ would therefore inject the free
+left module $L^4$ into $L^3$. This contradicts the left strong rank
+condition. The argument uses only addition, multiplication and
+injectivity of the map into $L$.
+
+\subsection*{Agreement at an equal cut}
+
+\begin{lemma}\label{extendcut}
+Let $p,a,b,q$ belong to the same word algebra. Suppose for fixed
+lengths $m,n$ that
+\[
+ p(\alpha)a(\beta)=b(\alpha)q(\beta)
+\]
+whenever $|\alpha|=m,\ |\beta|=n$ and $\alpha\beta$ is legal.
+Then the equality holds whenever $\alpha,\beta$ are separately legal
+with those lengths.
+\end{lemma}
+\begin{proof}
+The only issue is the boundary $\alpha=\alpha' U_i(v)$,
+$\beta=W_j(w)\beta'$ with $i\ne j$. These last and first vector
+arguments are unrestricted in the separate words. The sum $H(v,w)$
+of the two sides is bilinear and vanishes on orthogonal pairs.
+There is a nonzero $u\in V$ in the common kernel of the two linear
+forms coming from $p,b$. Thus $H(v+u,w)=H(v,w)$. If $u\cdot w=1$,
+either $v$ or $v+u$ is orthogonal to $w$, so $H(v,w)=0$. Every
+$w$ with $u\cdot w=0$ is the sum of two vectors pairing to one
+with $u$. Linearity finishes the proof.
+\end{proof}
+
+For $p,a\ne0$ of degrees $m,n$, evaluation of $pa$ in length
+$m+n$ sees just the cut after $m$ symbols. If this part vanished,
+Lemma~\ref{extendcut} with right side zero would force the product
+of two nonzero leading coefficients to vanish. Hence degrees add,
+both rings are domains, and the degree hypotheses of
+Section~\ref{sec:setup} hold.
+
+\subsection*{Agreement at different cuts}
+
+\begin{lemma}\label{slidewords}
+Both word algebras satisfy~\eqref{slide}.
+\end{lemma}
+\begin{proof}
+Suppose $pa\sim bq$ where
+\[
+ \dg b=m,\quad \dg p=m+l,\quad \dg a=n,\quad \dg q=l+n,\qquad l\ge0.
+\]
+For words of lengths $|\alpha|=m,\ |\beta|=l,\ |\gamma|=n$ we have
+\begin{equation}\label{cuts}
+ p(\alpha\beta)a(\gamma)=b(\alpha)q(\beta\gamma)
+ \qquad\text{if }\alpha\beta\gamma\text{ is legal}.
+\end{equation}
+Choose $\alpha$ with $b(\alpha)=1$. We will find an element $z$
+supported in length $l$ such that
+\begin{equation}\label{slice}
+ q(\beta\gamma)=z(\beta)a(\gamma)
+ \qquad\text{for all legal }\beta\gamma\text{ of the indicated lengths}.
+\end{equation}
+This gives $q\sim za$, then $pa\sim bza$ and $p\sim bz$ by cancellation.
+If $l=0$, Lemma~\ref{extendcut} gives~\eqref{slice} with the scalar
+$z=p(\alpha)$.
+
+Assume $l>0$. We use only the homogeneous part of $p$ of length
+$m+l$, which is a sum of products of $m+l$ generators. In the
+formulas below a function of $\beta$ is extended by zero off length
+$l$. If every legal word can follow $\alpha$, take
+$z(\beta)=p(\alpha\beta)$. This belongs to the algebra since fixing
+the first $m$ arguments of each product simply evaluates its first
+$m$ factors. Equation~\eqref{cuts} gives~\eqref{slice}.
+
+Otherwise $\alpha=dU_i(v)$, and the linear form
+$\lambda(x)=b(dU_i(x))$ is nonzero. Choose distinct $x,y$ with
+$\lambda(x)=\lambda(y)=1$. They are linearly independent over $k$.
+Choose $u$ with $x\cdot u=1$ and $y\cdot u=0$ and put
+\[
+ Qw=(x\cdot w)u,\qquad Pw=w+Qw.
+\]
+Then $P+Q=1$, $x\cdot Pw=0$ and $y\cdot Qw=0$. Define
+\[
+ z(\beta)=
+ \begin{cases}
+ p(dU_i(x)W_j(Pw)\eta)+p(dU_i(y)W_j(Qw)\eta),
+       &\beta=W_j(w)\eta,\\
+ p(dU_i(x)\beta),&\text{otherwise}.
+ \end{cases}
+\]
+All words used here are legal. This function still belongs to $S$.
+In the first summand, after fixing the first $m$ arguments, precompose
+the first remaining generator on each $W_j$ with $P$ and leave it
+unchanged elsewhere. For the second summand use $Q$ on those families
+and zero elsewhere. Both operations give allowed generators.
+For $\beta=W_j(w)\eta$ apply~\eqref{cuts} to the two modified words
+with $\gamma$ appended, and use linearity of $q$ in the initial
+vector of $W_j(w)\eta\gamma$. This gives~\eqref{slice}. In the
+other case apply~\eqref{cuts} directly. The nonempty middle word
+ensures that a legal left join and a legal right join suffice for
+legality of the full word.
+\end{proof}
+
+\section{Completing the construction}\label{sec:finish}
+
+\subsection*{The positive embedding}
+We include a direct proof for the free algebra. Put $K=k(t)$ and
+use the skew polynomial ring $K[T;\sigma]$, where $Tc=c^2 T$
+for $c\in K$. Degrees in $T$ add since $\sigma(c)=c^2$ is injective.
+If $\dg_T f=m\ge n=\dg_T g$ for nonzero polynomials, the leading
+term of $f$ can be cancelled by a left multiple $cT^{m-n}g$,
+as the leading coefficient of $T^{m-n}g$ is nonzero. This gives
+common nonzero left multiples by induction on the sum of degrees.
+Indeed if $f=hg+r$ with $\dg_T r<n$ and $r\ne0$, take
+$a r=b g\ne0$ by induction. Then $a f=(ah+b)g\ne0$.
+The case $r=0$ is immediate. The left Ore localization at all
+nonzero elements is therefore a division ring containing $K[T;\sigma]$.
+
+Map the two free generators to $tT^{d_X}$ and $tT^{d_Y}$, where
+$d_X,d_Y$ are distinct positive integers. A word of successive
+widths $d_1,\ldots,d_l$ maps to $t^bT^m$ with
+\[
+ m=\sum_{i=1}^l d_i,\qquad b=\sum_{i=1}^l 2^{d_1+\cdots+d_{i-1}}.
+\]
+In the binary expansion of $b+2^m$ the successive distances between
+ones, read from the low end, recover the widths. The empty word
+gives $b+2^m=1$. Thus the pairs $(m,b)$ are distinct. The powers
+of $t$ are linearly independent over $k$, proving injectivity.
+
+\subsection*{Enough letters in both rings}
+Both word algebras are countably infinite. In each one,
+$X^l+Y^l$ is a letter for every $l\ge1$.
+
+Indeed, in an ordinary trace the degrees of the prefixes
+strictly increase by the degrees of the labels. The correction at
+each step has degree at most that of the preceding prefix. Thus a
+trace for an element of degree $l$ using only smaller labels would
+need at least two steps and would give a factorization of its leading
+form into two forms of positive degrees. The same holds in the
+opposite orientation. But at every cut $l=m+n$ with $m,n>0$, the
+array of coefficients with rows $X^m,Y^m$ and columns $X^n,Y^n$
+is the identity matrix of order two. All four concatenations are
+legal. For a single product with those degrees the array would be
+an outer product. This proves the assertion.
+
+\begin{proof}[Proof of Theorem~\ref{main}]
+The sets of representatives are countably infinite, since the
+letters just exhibited have distinct degrees even modulo $k$.
+Lemma~\ref{slidewords} and Theorem~\ref{extend} provide the required
+bijection. The skew polynomial embedding and the diagonal obstruction in
+Section~\ref{sec:words} distinguish the rings.
+\end{proof}
+
+\subsection*{A consequence for brachymorphisms}
+
+Wehrung~\cite{We} calls a map preserving products and the successor
+a \emph{brachymorphism}. Theorem~\ref{main} gives a bijective nonadditive example between finitely generated domains.
+There is also a way of detecting the failure on the two free generators.
+
+\begin{corollary}\label{scalar}
+Let $\varepsilon\colon S\to k$ be evaluation at the empty word.
+In Theorem~\ref{main} one can choose $f$ so that the brachymorphism
+$g=\varepsilon\circ f\colon k\ang{X,Y}\to k$ satisfies
+\[
+ g(X)=g(Y)=0,\qquad g(X+Y)=1.
+\]
+\end{corollary}
+\begin{proof}
+The empty coefficient is a unital ring homomorphism by the product
+formula. In $S$ choose the representative of each letter pair with
+empty coefficient zero. In $R$ choose it by
+\[
+ p(\varnothing)+p(X)p(Y)=0,
+\]
+where the three values denote coefficients at the empty word and
+the two one-symbol words. Adding one toggles exactly the empty
+coefficient. Thus $X,Y,X+Y+1$ are chosen in $R$. Extend any
+bijection of the chosen sets by Theorem~\ref{extend}. The images
+of all three have empty coefficient zero. The successor identity
+gives the conclusion.
+\end{proof}
+
+This realizes the test in \cite[\S11.4, Problem~2]{We} for $k=\F$.
+We make no assertion here for an arbitrary field. For the general
+additivity question \cite{We,MO}, an earlier counterexample was
+recorded by Left to Solve \cite{LTS}. Its target is the ring of
+dual numbers over $k$, and its reduction modulo the square-zero
+ideal is the augmentation. That example already gives the general
+negative answer. It does not supply a bijection of the two
+multiplicative semigroups required in Problem~1.104.
+
+\section{Formal verification}\label{sec:formal}
+
+The Lean development uses Mathlib and Lean 4.37.0. Its degree function
+assigns height zero to zero and height $\dg p+1$ otherwise. In the
+comparison proof, transposition over the opposite ring allows the
+same code to handle the two sides of the refinement. For the word
+algebras a common ambient alphabet is used. The two rings are the
+subrings generated by the prescribed length-one functions. The
+positive subring is identified with
+\texttt{FreeAlgebra (ZMod 2) Bool} by
+mutually inverse maps.
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Statement & Declaration in \texttt{Malcev}\\
+\midrule
+Problem 1.104 & \texttt{problem\_1\_104}\\
+Theorem~\ref{main} with Corollary~\ref{scalar} & \texttt{strong\_pair}\\
+Bijective nonadditive example & \texttt{bijective\_brachymorphism}\\
+Negation of the universal assertion in \cite{MO} & \texttt{not\_always\_additive}\\
+Corollary~\ref{scalar} with scalar target & \texttt{scalar\_target}\\
+\bottomrule
+\end{tabular}
+\end{center}
+All five types use only ambient constants. The extension theorem is
+proved internally as \texttt{Malcev.Marking.extend}. The proof package
+includes the statement checks and the instructions for replaying all
+project declarations.
+
+\paragraph{Provenance.}
+AI coding agents operated by Ali Uyar assisted with mathematical development, Lean formalization, computation, testing, and exposition. The formal checks cover the Lean statements identified in this paper. Independent human peer review is pending.
+
+\begin{thebibliography}{99}\small\raggedright
+
+\bibitem{Bo}
+L.~A.~Bokut', \emph{On a problem of Mal'tsev},
+Siberian Math. J. \textbf{10} (1969), 706--739.
+\doilink{10.1007/BF00971649}.
+
+\bibitem{Bs}
+L.~A.~Bokut', \emph{Embedding of rings},
+Russian Math. Surveys \textbf{42} (1987), no.~4, 105--138.
+\doilink{10.1070/RM1987v042n04ABEH001443}.
+
+\bibitem{Bw}
+A.~J.~Bowtell, \emph{On a question of Mal'cev},
+J. Algebra \textbf{7} (1967), 126--139.
+\doilink{10.1016/0021-8693(67)90071-3}.
+
+\bibitem{Co}
+P.~M.~Cohn, \emph{Free Rings and Their Relations},
+London Math. Soc. Monographs, vol.~2, Academic Press, 1971.
+
+\bibitem{Co2}
+P.~M.~Cohn, \emph{Free Ideal Rings and Localization in General Rings},
+Cambridge University Press, 2006.
+\doilink{10.1017/CBO9780511542794}.
+
+\bibitem{DN}
+V.~T.~Filippov, V.~K.~Kharchenko and I.~P.~Shestakov (eds.),
+\emph{Dnestrovskaya tetrad'. Nereshennye problemy teorii kolets i modulei},
+4th ed., Institute of Mathematics, Novosibirsk, 1993 (Russian).
+\href{https://math.nsc.ru/LBRT/a1/files/dnestr93.pdf#page=14}{Original~edition},
+Problem~1.104.
+
+\bibitem{BK}
+V.~T.~Filippov, V.~K.~Kharchenko and I.~P.~Shestakov (eds.),
+\emph{Dniester Notebook}, translated by M.~R.~Bremner and M.~V.~Kochetov,
+in \emph{Non-Associative Algebra and Its Applications}, Lecture Notes
+in Pure and Applied Mathematics, vol.~246, Chapman \& Hall/CRC, 2006,
+Problem~1.104. \doilink{10.1201/9781420003451.axb}.
+
+\bibitem{Kl}
+A.~A.~Klein, \emph{Rings nonembeddable in fields with multiplicative
+semigroups embeddable in groups},
+J. Algebra \textbf{7} (1967), 100--125.
+\doilink{10.1016/0021-8693(67)90070-1}.
+
+\bibitem{LTS}
+Left to Solve, \emph{mo-478169}, counterexample for MathOverflow~478169,
+\emph{open-math-agents}, \href{\lts}{PR~224109}, submitted by
+\texttt{@AaronChapman}, merged 8 December 2026. The
+\href{https://github.com/lefttosolve2/open-math-agents/blob/e9b3b9b5581efa7dcbff5ef8a875a35beacc1d86/proofs/mo-478169.lean}{proof file}
+credits \texttt{@pmaster}.
+
+\bibitem{We}
+F.~Wehrung, \emph{Is addition definable from multiplication and successor?},
+Forum Math. \textbf{37} (2025), no.~4, 1233--1252.
+\doilink{10.1515/forum-2024-0245}.
+\href{https://arxiv.org/abs/2405.08364v3}{arXiv:2405.08364v3}.
+
+\bibitem{MO}
+F.~Wehrung, \emph{If a map between unital rings preserves multiplication
+and successor, does it preserve addition?}
+\href{https://mathoverflow.net/questions/478169}{MathOverflow 478169},
+4 September 2024.
+
+\end{thebibliography}
+\end{document}
